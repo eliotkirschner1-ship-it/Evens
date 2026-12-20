@@ -6,7 +6,7 @@
 <title>Evens</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* layout idea: pure black phone column, team badges flanking a center line on every game, scoreboard numerals, bottom tabs, bottom sheets */
 :root{--bg:#000;--surface:#0e0e0e;--raise:#1b1b1b;--ink:#f4f4f2;--muted:#8d8d88;--line:#272725;--accent:#f5c542;--accent-ink:#111;--pos:#5fd39a;--neg:#ff7a5c;--display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;--body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;color-scheme:dark}
@@ -209,6 +209,76 @@ input[type=range]{width:100%;height:36px;margin:6px 0 0;accent-color:var(--accen
 </style>
 </head>
 <body>
+<style>
+/* ---- cleaner look ---- */
+:root{--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--line:#1c1c1b;--muted:#8a8a85}
+header{padding:calc(16px + env(safe-area-inset-top)) 20px 6px}
+header .mark{font-size:26px;letter-spacing:.14em}
+.avt{width:32px;height:32px;border-radius:50%;background:#1c1c1b;color:var(--ink);font:600 13px/32px var(--body);text-align:center}
+main{padding:0 20px 28px}
+nav{border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button[aria-current="page"]{color:var(--accent)}
+nav button[aria-current="page"]::before{display:none}
+nav button{min-height:56px}
+.eyebrow{font:600 11px var(--body);letter-spacing:.12em;margin:22px 0 4px}
+.eyebrow.live{color:var(--neg)}
+/* team badge: logo over a colour fallback */
+.bdg{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;position:relative;flex:none;overflow:hidden;font-family:var(--display);font-weight:800;letter-spacing:.02em;line-height:1}
+.bdg i{font-style:normal}
+.bdg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.bdg.ok{background:transparent!important;overflow:visible}.bdg.ok i{display:none}
+.tm .bdg{margin-bottom:4px}
+/* sport tabs */
+.tabs{display:flex;gap:22px;overflow-x:auto;border-bottom:1px solid var(--line);margin:6px -20px 0;padding:0 20px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);font:600 15px var(--body);padding:12px 0 11px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs .ld{width:6px;height:6px;border-radius:3px;background:var(--neg)}
+.feed2{display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;font-size:12px;color:var(--muted)}
+.feed2 button{background:none;border:0;color:var(--ink);font:600 12px var(--body);min-height:32px;padding:0;cursor:pointer}
+/* game rows */
+.gx{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 0;cursor:pointer}
+.gx-t{width:64px;flex:none;font:600 13px/1.35 var(--body);display:flex;flex-direction:column;gap:3px;white-space:nowrap}
+.gx-t b{font-weight:600}.gx-t span{color:var(--muted);font-weight:500}
+.gx-t .lvt{color:var(--neg);font-weight:700;white-space:normal}
+.gx-t .fin{color:var(--muted)}
+.tg{font:700 10px var(--body);letter-spacing:.08em;color:var(--accent);font-style:normal}
+.gx-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.gx-r{display:flex;align-items:center;gap:10px;font:500 15px var(--body);min-width:0}
+.gx-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gx-r sup{font:600 10px var(--body);color:var(--muted);vertical-align:baseline}
+.gx.live .gx-r{font-weight:600;font-size:16px}
+.gx-s{display:flex;flex-direction:column;gap:3px;font:800 28px/1.05 var(--display);font-variant-numeric:tabular-nums;text-align:right;min-width:36px}
+.gx-l{width:84px;flex:none;text-align:right;font-size:12px;line-height:1.5;color:var(--muted);display:flex;flex-direction:column}
+.gx-l b{color:var(--ink);font-weight:600}.gx-l i{font-style:normal;color:var(--accent);font-weight:600}
+/* positions */
+.sum .lbl{letter-spacing:.12em}
+.nd{display:flex;align-items:center;gap:12px;background:#0d0d0c;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.nd.on{background:#14110a;border-color:#3a2f10}
+.nd>div{flex:1;min-width:0}.nd b{display:block;font:600 15px var(--body)}.nd span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.px{display:flex;gap:12px;align-items:stretch;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;cursor:pointer}
+.px-b{width:3px;border-radius:2px;background:#2a2a28;flex:none}
+.px.good .px-b{background:var(--pos)}.px.bad .px-b{background:var(--neg)}
+.px-c{flex:1;min-width:0}
+.px-1{display:flex;justify-content:space-between;align-items:baseline;font:600 15px var(--body)}
+.px-1 span{font:800 20px/1 var(--display)}
+.px-2{font-size:13px;color:var(--muted);margin-top:3px}.px-2 em{font-style:normal;color:var(--ink);font-weight:600}
+.px-3{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:3px;color:var(--muted)}
+.px-3 .cv{font-weight:600;white-space:nowrap}
+/* board */
+.ttl{font:800 30px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.sum .btn{white-space:nowrap;flex:none}
+.chips2{display:flex;gap:8px;padding:14px 0 2px;overflow-x:auto}
+.chips2 button{flex:none;font:600 13px var(--body);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid #2a2a28;background:none;color:#b8b8b3;cursor:pointer}
+.chips2 button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#000}
+.bx{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.bx-t{flex:1;min-width:0}.bx-t b{display:block;font:600 15px var(--body)}
+.bx-t span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.bx-t em{display:block;font-style:normal;font:600 13px var(--body);margin-top:1px}
+.bx-e{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.bx-e>span{font:800 22px/1 var(--display)}
+.take2{background:none;border:1.5px solid var(--accent);color:var(--accent);font:600 13px var(--body);min-height:36px;padding:0 16px;border-radius:9px;cursor:pointer}
+</style>
 <div id="app"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
