@@ -86,6 +86,12 @@
       { id: 'o1', by: 'u_randy', status: 'open', created: T - 3600e3, stakeC: 1500, side: 'b', leg: { id: 'l_o1', sport: 'NFL', kind: 'spread', a: 'CHI', h: 'BUF', an: 'Bears', hn: 'Bills', line: -2.5, vegas: -2.5, ref: 'NFL:CHI@BUF:20261220', src: 'x', result: null, live: null } },
       { id: 'o2', by: 'u_tess', status: 'open', created: T - 7200e3, stakeC: 1000, side: 'a', leg: { id: 'l_o2', sport: 'NBA', kind: 'prop', player: 'Anthony Edwards', stat: 'Points', line: 26.5, result: null, live: null } }
     ];
+    var fin = function (id, sp, k, a, h, an, hn, kind, line) { return { id: id, sport: sp, kind: kind, a: a, h: h, an: an, hn: hn, line: line, vegas: line, ref: k, src: k + ':' + kind, result: null, live: null }; };
+    M.slates = [{ id: 's_old', rev: 0, creator: 'u_jake', opp: 'u_me', stakeC: 1000, created: T - 86400e3, legs: [
+      fin('lh1', 'NHL', 'NHL:BOS@NJ:20261219', 'BOS', 'NJ', 'Bruins', 'Devils', 'spread', -1.5),
+      fin('lh2', 'NHL', 'NHL:CGY@FLA:20261219', 'CGY', 'FLA', 'Flames', 'Panthers', 'total', 5.5),
+      fin('lh3', 'NCAAF', 'NCAAF:IOWA@TENN:20261219', 'IOWA', 'TENN', 'Iowa', 'Tennessee', 'spread', -3)],
+      picks: [{ lid: 'lh1', by: 'u_me', side: 'b' }, { lid: 'lh2', by: 'u_jake', side: 'b' }, { lid: 'lh3', by: 'u_me', side: 'b' }] }];
     var subs = [], ping = function () { subs.forEach(function (f) { setTimeout(f, 0) }) }, ok = function (v) { return Promise.resolve(v) };
     DB.session = function () { return ok(M.user); };
     DB.onAuth = function () { };

@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Evens">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Evens</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -278,6 +285,11 @@ nav button{min-height:56px}
 .bx-e{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bx-e>span{font:800 22px/1 var(--display)}
 .take2{background:none;border:1.5px solid var(--accent);color:var(--accent);font:600 13px var(--body);min-height:36px;padding:0 16px;border-radius:9px;cursor:pointer}
+.hs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
+.hs div{background:#0d0d0c;border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center}
+.hs span{display:block;font:600 10px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hs b{display:block;font:800 22px/1.1 var(--display);margin-top:4px;font-variant-numeric:tabular-nums}
+.hs b.gn,.px-1 span.gn{color:var(--pos)}.hs b.ls,.px-1 span.ls{color:var(--neg)}
 </style>
 <div id="app"></div>
 <div id="sheet"></div>
