@@ -268,6 +268,18 @@ function nav(){
   return '<nav aria-label="Main">'+t.map(function(x){return '<button data-act="tab" data-t="'+x[0]+'"'+(S.tab===x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[x[2]]+'</svg>'+x[1]+(x[3]?'<span class="pip">'+x[3]+'</span>':'')+'</button>'}).join('')+'</nav>';
 }
 
+/* how much people care about a game: playoffs and ranked matchups first, national TV next */
+function imp(g){
+  var s=0,t=(g.ttl||'').toLowerCase();
+  if(/super bowl|national championship/.test(t))s+=150;
+  else if(/college football playoff|cfp/.test(t))s+=100;
+  else if(/playoff|semifinal|championship/.test(t))s+=40;
+  else if(/bowl/.test(t))s+=10;
+  if(g.ra&&g.rh)s+=30+(26-g.ra)+(26-g.rh);else if(g.ra||g.rh)s+=10+(26-(g.ra||g.rh));
+  if(/\b(ABC|CBS|FOX|NBC|ESPN|TNT|Prime|Peacock|Netflix|NFLN|NBA TV)\b/.test(g.bc||''))s+=8;
+  return s;
+}
+function byDayImp(a,b){var da=a.ap?'ap'+dayKey(a.t):dayKey(a.t),db=b.ap?'ap'+dayKey(b.t):dayKey(b.t);if(da!==db)return new Date(a.t)-new Date(b.t);return imp(b)-imp(a)||new Date(a.t)-new Date(b.t)}
 /* games tab */
 function lineText(g){
   var p=[];
@@ -280,8 +292,8 @@ function gameRow(g){
   var st=gst(g),n=betsOn(g.k),ctr;
   if(st==='live')ctr='<div class="sc">'+g.as+' – '+g.hs+'</div><div class="sc2">● '+esc(g.p||'Live')+'</div>';
   else if(st==='final')ctr='<div class="sc">'+g.as+' – '+g.hs+'</div><div class="sc2">Final</div>';
-  else ctr=g.ap?'<div class="tm2">'+esc(new Date(g.t).toLocaleDateString([], {weekday:'short'}))+'</div><div class="sc2" style="color:var(--muted)">time TBD</div>':'<div class="tm2">'+esc(tm(g.t))+'</div><div class="sc2" style="color:var(--muted)">'+(g.ttl?esc(g.ttl):'&nbsp;')+'</div>';
-  return '<button class="gr '+(st==='live'?'live':st==='final'?'fin':'')+'" data-act="game" data-k="'+esc(g.k)+'"><div class="tmx">'+badge(g.lg,g.a,30)+'<div><b>'+esc(g.a)+'</b><small>'+esc(g.an)+'</small></div></div><div class="ctr">'+ctr+'</div><div class="tmx r">'+badge(g.lg,g.h,30)+'<div><b>'+esc(g.h)+'</b><small>'+esc(g.hn)+'</small></div></div><div class="ln2"><span>'+esc(lineText(g)||'No line yet')+'</span>'+(n?'<span class="mybet">'+n+' bet'+(n===1?'':'s')+'</span>':'')+'</div></button>';
+  else ctr=g.ap?'<div class="tm2">'+esc(new Date(g.t).toLocaleDateString([], {weekday:'short'}))+'</div><div class="sc2" style="color:var(--muted)">time TBD</div>':'<div class="tm2">'+esc(tm(g.t))+'</div><div class="sc2" style="color:var(--muted)">'+(g.ttl?esc(g.ttl):(g.bc?esc(g.bc):'&nbsp;'))+'</div>';
+  return '<button class="gr '+(st==='live'?'live':st==='final'?'fin':'')+'" data-act="game" data-k="'+esc(g.k)+'"><div class="tmx">'+badge(g.lg,g.a,30)+'<div><b>'+esc(g.a)+'</b><small>'+(g.ra?'#'+g.ra+' ':'')+esc(g.an)+'</small></div></div><div class="ctr">'+ctr+'</div><div class="tmx r">'+badge(g.lg,g.h,30)+'<div><b>'+esc(g.h)+'</b><small>'+(g.rh?'#'+g.rh+' ':'')+esc(g.hn)+'</small></div></div><div class="ln2"><span>'+esc(lineText(g)||'No line yet')+'</span>'+(n?'<span class="mybet">'+n+' bet'+(n===1?'':'s')+'</span>':'')+'</div></button>';
 }
 function feedBar(){
   var txt=DATA.err&&!DATA.ok?'Could not load scores.':(!DATA.ok?'Loading scores…':(anyLive()?'● Live · ':'')+'Updated '+new Date(DATA.fetched).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}));
@@ -292,7 +304,7 @@ function gamesTab(){
   h+='<div class="sports" role="group" aria-label="Sport">'+SPORTS.map(function(x){var n=DATA.games.filter(function(g){return g.lg===x[0]&&gst(g)==='live'}).length;return '<button data-act="gsport" data-s="'+x[0]+'" aria-pressed="'+(sp===x[0])+'">'+x[1]+(n?'<i class="lv">'+n+'</i>':'')+'</button>'}).join('')+'</div>';
   h+=feedBar();
   var list=DATA.games.filter(function(g){return g.lg===sp}),byT=function(a,b){return new Date(a.t)-new Date(b.t)};
-  var live=list.filter(function(g){return gst(g)==='live'}).sort(byT),up=list.filter(function(g){return gst(g)==='up'}).sort(byT),fin=list.filter(function(g){return gst(g)==='final'}).sort(function(a,b){return byT(b,a)});
+  var live=list.filter(function(g){return gst(g)==='live'}).sort(function(x,y){return imp(y)-imp(x)||byT(x,y)}),up=list.filter(function(g){return gst(g)==='up'}).sort(byDayImp),fin=list.filter(function(g){return gst(g)==='final'}).sort(function(a,b){return byT(b,a)});
   if(sp==='MLB'&&!list.length)return h+'<div class="empty">No MLB games right now. Games show up here when the season starts. You can already post MLB player props on the board.</div>';
   if(sp==='UFC'&&!list.length)return h+'<div class="empty">No UFC fights scheduled in the next few weeks. They show up here when a card is announced. UFC is view-only for now.</div>';
   if(!list.length)return h+'<div class="empty">'+(DATA.ok?'No games in this window.':'')+'</div>';
