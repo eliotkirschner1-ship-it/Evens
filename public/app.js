@@ -375,14 +375,14 @@ function posTab(){
   var drafts=m.filter(function(s){return slStatus(s)==='drafting'||manualPending(s,v)});
   var needs=drafts.filter(needsMe),waiting=drafts.filter(function(s){return !needsMe(s)});
   if(needs.length)h+='<div class="eyebrow">Needs you</div>'+needs.map(slateRow).join('');
-  var items={live:[],up:[],fin:[]};
+  var items={live:[],up:[],final:[]};
   m.forEach(function(sl){sl.legs.forEach(function(l){if(!pickOf(sl,l.id))return;items[lstate(l)].push({sl:sl,l:l})})});
   var when=function(x){var g=gameOf(x.l);return g?new Date(g.t).getTime():(x.l.t?new Date(x.l.t).getTime():0)};
-  items.live.sort(function(a,b){return when(a)-when(b)});items.up.sort(function(a,b){return when(a)-when(b)});items.fin.sort(function(a,b){return when(b)-when(a)});
+  items.live.sort(function(a,b){return when(a)-when(b)});items.up.sort(function(a,b){return when(a)-when(b)});items.final.sort(function(a,b){return when(b)-when(a)});
   if(items.live.length)h+='<div class="eyebrow live">Live</div>'+items.live.map(function(x){return posLeg(x.sl,x.l)}).join('');
   if(items.up.length)h+='<div class="eyebrow">Upcoming</div>'+items.up.map(function(x){return posLeg(x.sl,x.l)}).join('');
   if(waiting.length)h+='<div class="eyebrow">Drafting</div>'+waiting.map(slateRow).join('');
-  if(items.fin.length)h+='<div class="eyebrow">Final</div>'+items.fin.slice(0,10).map(function(x){return posLeg(x.sl,x.l)}).join('');
+  if(items.final.length)h+='<div class="eyebrow">Final</div>'+items.final.slice(0,10).map(function(x){return posLeg(x.sl,x.l)}).join('');
   if(!m.length)h+='<div class="empty">No positions yet. Tap a game to challenge a friend, or take a bet from the board.</div>';
   return h;
 }
