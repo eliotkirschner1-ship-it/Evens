@@ -22,6 +22,13 @@ The browser calls `/api/scores` every 15 seconds while any game is live (60 seco
 
 ESPN's scoreboard is an unofficial public endpoint with no SLA or license for commercial use. Before charging money, move to a licensed provider (for example Sportradar or The Odds API). Only `lib/espn.js` needs to change.
 
+## Player props (optional, needs an odds key)
+Open a game, tap **Player props**, search a player, and tap a line to challenge a friend or post it to the board with that number preloaded. Lines come from The Odds API (`api/props.js`, `lib/props.js`), preferring DraftKings, then FanDuel.
+1. Sign up at the-odds-api.com and copy your API key. The free plan gives 500 credits a month. Each game you open costs about 5 to 6 credits, and results are cached for 10 minutes. A paid plan ($30/month, 20,000 credits) is better for real use.
+2. In Vercel: your project > Settings > Environment Variables > add `ODDS_API_KEY` with your key > Save. Then Deployments > the three dots on the latest one > Redeploy.
+Without a key, the Player props button shows a "not switched on yet" message and the hand-entered prop option still works.
+Props are graded by hand, not automatically: the app has no box scores, so after the game one person posts the stat and the other confirms.
+
 ## Not built yet
 - The $5/year subscription. Add Stripe Checkout and a `subscriptions` table, then gate sign-in on it.
 - Venmo / Cash App handles on matched bets.

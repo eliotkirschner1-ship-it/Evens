@@ -1,0 +1,4 @@
+{"asOf":"2026-12-19T23:00:00Z","lg":"NFL","players":[
+{"name":"Jaxon Smith-Njigba","lines":[{"m":"Receiving yards","pt":79.5,"o":-115,"u":-105,"book":"DraftKings"},{"m":"Receptions","pt":6.5,"o":-120,"u":100,"book":"DraftKings"},{"m":"Anytime TD","pt":0.5,"y":135,"book":"DraftKings"}]},
+{"name":"A.J. Brown","lines":[{"m":"Receiving yards","pt":70.5,"o":-120,"u":100,"book":"DraftKings"},{"m":"Anytime TD","pt":0.5,"y":120,"book":"DraftKings"}]},
+{"name":"Sam Darnold","lines":[{"m":"Passing yards","pt":232.5,"o":-110,"u":-110,"book":"DraftKings"}]}]}
