@@ -245,7 +245,7 @@ var ICON={
 /* ---------- screens ---------- */
 function authScreen(){
   var up=S.auth==='up';
-  return '<div class="ob auth"><div class="mark">Even<i>s</i></div><h1>Bet your friends. Keep score.</h1>'+
+  return '<div class="ob auth" data-mode="'+(up?'up':'in')+'"><div class="mark">Even<i>s</i></div><h1>Bet your friends. Keep score.</h1>'+
   '<p class="note" style="max-width:38ch">Live scores and lines for football, basketball, hockey and more. Draft sides with a friend, set any line, or post a bet to the board. Evens tracks who owes whom. You pay each other directly. The app never holds money.</p>'+
   '<div class="seg" role="group" aria-label="Sign in or create account"><button type="button" data-act="authmode" data-m="in" aria-pressed="'+(!up)+'">Sign in</button><button type="button" data-act="authmode" data-m="up" aria-pressed="'+up+'">Create account</button></div>'+
   (up?'<label for="au-name">Your name</label><input id="au-name" type="text" maxlength="24" autocomplete="nickname" placeholder="First name">':'')+
@@ -474,7 +474,15 @@ function render(){
   var app=$('app');
   if(DB.mode==='unconfigured'){app.innerHTML=setupScreen();return}
   if(!S.ready){app.innerHTML='<div class="empty" style="padding-top:40vh">Loading…</div>';return}
-  if(!S.me){app.innerHTML=authScreen();return}
+  if(!S.me){
+    /* the score refresh calls render() every few seconds: never rebuild the sign-in form under someone who is typing */
+    var cur=app.querySelector('.auth'),mode=S.auth==='up'?'up':'in';
+    if(cur&&cur.getAttribute('data-mode')===mode)return;
+    var kept=cur?authFields():null;
+    app.innerHTML=authScreen();
+    if(kept){['au-email','au-pw'].forEach(function(id,i){var el=$(id);if(el)el.value=i?kept.pw:kept.email})}
+    return;
+  }
   var body=S.tab==='games'?gamesTab():S.tab==='pos'?posTab():S.tab==='board'?boardTab():S.tab==='bal'?balTab():youTab();
   var keep=app.querySelector('main'),top=keep?keep.scrollTop:0,tabNow=app.getAttribute('data-tab'),sc=app.querySelector('.sports'),sl=sc?sc.scrollLeft:0;
   app.innerHTML=header()+'<main id="main">'+body+'</main>'+nav();
