@@ -76,9 +76,10 @@
     // fire and forget: tells the server to ping the other person. A failure here never affects the bet itself.
     DB.notify = function (type, id) {
       return DB.token().then(function (t) {
-        if (!t) return;
-        return fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type: type, id: id }) });
-      }).catch(function () {});
+        if (!t) return { error: 'not signed in' };
+        return fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type: type, id: id }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok && !j.error) j.error = 'HTTP ' + r.status; return j; }); });
+      }).catch(function (e) { return { error: String(e && e.message || e) }; });
     };
     DB.subscribe = function (cb) {
       var t = 0, fire = function () { clearTimeout(t); t = setTimeout(cb, 250); };
@@ -89,7 +90,7 @@
 
   if (DB.mode === 'mock') {
     DB.savePush = DB.removePush = function () { return Promise.resolve(); };
-    DB.notify = function () { return Promise.resolve(); };
+    DB.notify = function () { return Promise.resolve({ sent: 1, devices: 1, failed: 0 }); };
     var T = Date.now(), M = { user: null, profiles: {}, friends: [], slates: [], offers: [], payments: [] };
     var me = { id: 'u_me', name: 'Demo', code: 'DEM-0000' };
     M.profiles = { u_me: me, u_jake: { id: 'u_jake', name: 'Jake', code: 'JKE-8M2P' }, u_randy: { id: 'u_randy', name: 'RandyB', code: 'RDY-1111' }, u_tess: { id: 'u_tess', name: 'tess_k', code: 'TSS-2222' } };

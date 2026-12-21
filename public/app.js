@@ -476,7 +476,7 @@ function pushCheck(){
 }
 function pushCard(){
   var s=PUSH.state,t='',b='';
-  if(s==='on'){t='On for this device. You get a banner when a friend challenges you, makes a pick, posts a final score to confirm, takes your bet, or marks a payment.';b='<button class="btn sm" data-act="pushtest">Send a test</button> <button class="btn sm ghost" data-act="pushoff">Turn off</button>'}
+  if(s==='on'){t='On for this device. You get a banner when a friend challenges you, makes a pick, posts a final score to confirm, takes your bet, or marks a payment.';b='<button class="btn sm" data-act="pushtest">Send a test</button> <button class="btn sm ghost" data-act="pushoff">Turn off</button>'+(PUSH.note?'<p class="note" style="margin:12px 0 0">'+esc(PUSH.note)+'</p>':'')}
   else if(s==='off'){t='Get a banner on your phone when it is your turn to pick, a friend challenges you, or someone takes your bet.';b='<button class="btn sm" data-act="pushon"'+(PUSH.busy?' disabled':'')+'>'+(PUSH.busy?'One moment…':'Turn on notifications')+'</button>'}
   else if(s==='ios'){t='On iPhone, add Evens to your Home Screen first (see Install above), then open it from the Home Screen icon and come back to this page.'}
   else if(s==='blocked'){t='Notifications are blocked for this site. Allow them in your phone or browser settings, then reload.'}
@@ -726,7 +726,9 @@ var A={
     navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(!sub)return;var ep=sub.endpoint;return sub.unsubscribe().then(function(){return DB.removePush(ep)})})
     .then(function(){pushSet('off');toast('Notifications off')}).catch(function(e){toast('Could not turn off: '+(e.message||e))});
   },
-  pushtest:function(){DB.notify('test').then(function(){toast('Test sent. It should arrive in a few seconds.')})},
+  pushtest:function(){PUSH.note='Sending…';render();DB.notify('test').then(function(r){r=r||{};
+    PUSH.note=r.error?'The server said: '+r.error:!r.devices?'The server has no device saved for you. Turn notifications off and on again.':r.failed?'The phone service refused it: '+(r.detail||'unknown reason'):'Sent. It should arrive in a few seconds. If you are looking at the app, lock your phone or go to the Home Screen and wait.';
+    render()})},
   hfilter:function(t){S.hf=t.dataset.f;S.hn=15;render()},
   histmore:function(){S.hn=(S.hn||15)+15;render()},
   refresh:function(){toast('Checking for new scores');loadData()},
