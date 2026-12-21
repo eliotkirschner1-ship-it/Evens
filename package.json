@@ -1,1 +1,1 @@
-{ "name": "evens", "version": "1.0.0", "private": true, "scripts": { "test": "node test/espn.test.js && node test/props.test.js" }, "engines": { "node": ">=18" } }
+{ "name": "evens", "version": "1.0.0", "private": true, "scripts": { "test": "node test/espn.test.js && node test/props.test.js && node test/notify.test.js" }, "dependencies": { "web-push": "^3.6.7" }, "engines": { "node": ">=18" } }
