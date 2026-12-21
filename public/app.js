@@ -119,12 +119,12 @@ function apply(d){
 }
 function reload(){return DB.loadAll().then(function(d){apply(d);render()}).catch(function(e){toast('Could not refresh: '+e.message)})}
 function enter(){
-  return DB.loadAll().then(function(d){apply(d);S.ready=true;S.msg='';render();if(unsub)unsub();unsub=DB.subscribe(reload)}).catch(function(e){S.ready=true;S.msg='Could not load your data: '+e.message;render()});
+  return DB.loadAll().then(function(d){apply(d);S.ready=true;S.msg='';var q=/[?&]tab=(games|pos|board|bal|me)\b/.exec(location.search);if(q&&!S.tabSet){S.tab=q[1];S.tabSet=1}render();pushCheck();if(unsub)unsub();unsub=DB.subscribe(reload)}).catch(function(e){S.ready=true;S.msg='Could not load your data: '+e.message;render()});
 }
 /* write a changed slate; on conflict (friend edited at the same moment) reload and ask to retry */
 function persist(sl,note){
   render();
-  return DB.saveSlate(sl).then(function(){if(note)toast(note);render()}).catch(function(e){
+  return DB.saveSlate(sl).then(function(){if(note)toast(note);render();return true}).catch(function(e){
     if(e.conflict){toast('Your friend just changed this. Refreshed, try again.');return reload()}
     toast('Could not save: '+e.message);return reload();
   });
@@ -459,6 +459,32 @@ function balTab(){
   }
   return h;
 }
+/* ---------- notifications ---------- */
+var PUSH={state:'checking',key:null,busy:false};
+function iosBrowser(){return /iPad|iPhone|iPod/.test(navigator.userAgent)&&!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))}
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(location.protocol==='https:'||location.hostname==='localhost')}
+function urlB64(s){var p='='.repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function pushSet(s){PUSH.state=s;PUSH.busy=false;if(S.me&&S.tab==='me')render()}
+function pushCheck(){
+  if(!pushSupported())return pushSet(iosBrowser()?'ios':'unsupported');
+  if(Notification.permission==='denied')return pushSet('blocked');
+  fetch('/api/push-key',{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(d){
+    PUSH.key=d.key||null;
+    if(!PUSH.key)return pushSet('noserver');
+    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){pushSet(sub&&Notification.permission==='granted'?'on':'off')});
+  }).catch(function(){pushSet('off')});
+}
+function pushCard(){
+  var s=PUSH.state,t='',b='';
+  if(s==='on'){t='On for this device. You get a banner when a friend challenges you, makes a pick, posts a final score to confirm, takes your bet, or marks a payment.';b='<button class="btn sm" data-act="pushtest">Send a test</button> <button class="btn sm ghost" data-act="pushoff">Turn off</button>'}
+  else if(s==='off'){t='Get a banner on your phone when it is your turn to pick, a friend challenges you, or someone takes your bet.';b='<button class="btn sm" data-act="pushon"'+(PUSH.busy?' disabled':'')+'>'+(PUSH.busy?'One moment…':'Turn on notifications')+'</button>'}
+  else if(s==='ios'){t='On iPhone, add Evens to your Home Screen first (see Install above), then open it from the Home Screen icon and come back to this page.'}
+  else if(s==='blocked'){t='Notifications are blocked for this site. Allow them in your phone or browser settings, then reload.'}
+  else if(s==='noserver'){t='Notifications are not switched on for this site yet.'}
+  else if(s==='unsupported'){t='This browser does not support notifications. Try Chrome on Android, or the Home Screen app on iPhone.'}
+  else t='Checking…';
+  return '<div class="eyebrow">Notifications</div><div class="card"><p class="note" style="margin:0'+(b?' 0 12px':'')+'">'+t+'</p>'+b+'</div>';
+}
 function youTab(){
   var h='<div class="eyebrow" style="margin-top:14px">Your friend code</div><div class="card"><div class="code">'+esc(S.me.code)+'</div><button class="btn sm" data-act="copycode">Copy code</button><p class="note" style="margin:10px 0 0">Friends enter this code to connect with you. Sharing a code never shares money.</p></div>';
   h+='<div class="eyebrow">Add a friend</div><div class="card"><label for="fc" style="margin-top:0">Their friend code</label><input id="fc" type="text" class="mono" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ABC-1234"><p id="fr-err" class="err" role="alert"></p><button class="btn block" data-act="addfriend" style="margin-top:6px">Add friend</button></div>';
@@ -466,6 +492,7 @@ function youTab(){
   if(!S.friends.length)h+='<div class="empty">No friends yet. Add one with their code.</div>';
   S.friends.forEach(function(id){var f=person(id);if(!f)return;h+='<div class="row">'+av(f.id)+'<div class="grow"><div class="nm">'+esc(f.name)+'</div><div class="note mono">'+esc(f.code)+'</div></div><button class="btn sm ghost" data-act="rmfriend" data-id="'+esc(f.id)+'" aria-label="Remove '+esc(f.name)+'">Remove</button></div>'});
   h+='<div class="eyebrow">Install the app</div><div class="card"><p class="note" style="margin:0"><b style="color:var(--ink)">iPhone:</b> open this site in Safari, tap the Share button, then <b style="color:var(--ink)">Add to Home Screen</b>.<br><b style="color:var(--ink)">Android:</b> in Chrome, tap the menu (⋮), then <b style="color:var(--ink)">Install app</b> or <b style="color:var(--ink)">Add to Home screen</b>.</p></div>';
+  h+=pushCard();
   h+='<div class="eyebrow">Membership</div><div class="card"><div class="price" style="margin:0"><b>$5</b><span class="note">per year</span></div><p class="note" style="margin:8px 0 0">Flat fee. Evens takes no share of any bet and never touches the money you owe each other. Billing is not turned on yet, so the app is free for now.</p></div>';
   h+='<div class="eyebrow">Account</div><div class="card"><p class="note" style="margin:0 0 12px">Signed in as '+esc(S.me.name)+'.</p><button class="btn ghost block" data-act="signout">Sign out</button></div>';
   return h;
@@ -684,6 +711,22 @@ var A={
   tab:function(t){S.tab=t.dataset.t;render()},
   gsport:function(t){S.gs=t.dataset.s;render()},
   bfilter:function(t){S.bf=t.dataset.f;render()},
+  pushon:function(){
+    if(PUSH.busy||!PUSH.key)return;PUSH.busy=true;render();
+    /* ask for permission first, straight from the tap: iPhone only allows it in direct response to a tap */
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted'){pushSet(p==='denied'?'blocked':'off');throw 0}
+      return navigator.serviceWorker.ready;
+    }).then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(PUSH.key)})})})
+    .then(function(sub){return DB.savePush(sub.toJSON())})
+    .then(function(){pushSet('on');toast('Notifications are on')})
+    .catch(function(e){if(e){toast('Could not turn on: '+(e.message||e));pushSet('off')}});
+  },
+  pushoff:function(){
+    navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(!sub)return;var ep=sub.endpoint;return sub.unsubscribe().then(function(){return DB.removePush(ep)})})
+    .then(function(){pushSet('off');toast('Notifications off')}).catch(function(e){toast('Could not turn off: '+(e.message||e))});
+  },
+  pushtest:function(){DB.notify('test').then(function(){toast('Test sent. It should arrive in a few seconds.')})},
   hfilter:function(t){S.hf=t.dataset.f;S.hn=15;render()},
   histmore:function(){S.hn=(S.hn||15)+15;render()},
   refresh:function(){toast('Checking for new scores');loadData()},
@@ -735,7 +778,7 @@ var A={
     if(B.legs.some(started)){e.textContent='One of those games has already started. Remove it.';return}
     var sl={id:uid('s_'),creator:V(),opp:B.opp,stakeC:Math.round(st*100),created:Date.now(),picks:[],legs:B.legs.map(function(l){return JSON.parse(JSON.stringify(l))})};
     var nm=pname(B.opp);
-    DB.createSlate(sl).then(function(){sl.rev=0;S.slates.unshift(sl);S.tab='pos';closeSheet();render();toast('Challenge sent to '+nm)}).catch(fail);
+    DB.createSlate(sl).then(function(){sl.rev=0;S.slates.unshift(sl);S.tab='pos';closeSheet();render();toast('Challenge sent to '+nm);DB.notify('pick',sl.id)}).catch(fail);
   },
   postbet:function(){
     var e=$('bd-err'),st=parseFloat(B.stake);
@@ -750,21 +793,21 @@ var A={
     if(started(o.leg)){toast('That game has started');return}
     var leg=JSON.parse(JSON.stringify(o.leg));
     var sl={id:uid('s_'),creator:o.by,opp:v,stakeC:o.stakeC,created:Date.now(),fromBoard:true,picks:[{lid:leg.id,by:o.by,side:o.side}],legs:[leg]};
-    DB.takeOffer(o.id,sl).then(function(){return reload()}).then(function(){toast('Matched. It is in Positions.')}).catch(function(e){fail(e);reload()});
+    DB.takeOffer(o.id,sl).then(function(){return reload()}).then(function(){toast('Matched. It is in Positions.');DB.notify('taken',sl.id)}).catch(function(e){fail(e);reload()});
   },
   cancelpost:function(t){var o=S.offers.find(function(x){return x.id===t.dataset.id});if(o&&o.status==='open'&&o.by===V()){DB.cancelOffer(o.id).then(function(){o.status='cancelled';render()}).catch(fail)}},
   draftpick:function(t){var sl=slOf(t);if(!sl||slStatus(sl)!=='drafting'||slOrder(sl)!==V()||pickOf(sl,t.dataset.lid))return;
     var l=legOf(sl,t);if(l&&started(l)){toast('That game has started');return}
-    sl.picks.push({lid:t.dataset.lid,by:V(),side:t.dataset.side==='b'?'b':'a'});persist(sl)},
+    sl.picks.push({lid:t.dataset.lid,by:V(),side:t.dataset.side==='b'?'b':'a'});persist(sl).then(function(ok){if(ok)DB.notify('pick',sl.id)})},
   liveupdate:function(t){var sl=slOf(t),l=legOf(sl,t);if(!l)return;var r=readScore(l);if(!r){toast('Enter the score first');return}r.at=Date.now();l.live=r;persist(sl,'Score updated')},
   postfinal:function(t){var sl=slOf(t),l=legOf(sl,t);if(!l)return;var r=readScore(l);if(!r){toast('Enter the final score first');return}
-    l.live=Object.assign({},r,{at:Date.now()});var res={by:V(),confirmed:false};if(l.kind==='prop')res.v=r.v;else{res.a=r.a;res.b=r.b}l.result=res;persist(sl,'Final posted. Waiting on confirmation.')},
+    l.live=Object.assign({},r,{at:Date.now()});var res={by:V(),confirmed:false};if(l.kind==='prop')res.v=r.v;else{res.a=r.a;res.b=r.b}l.result=res;persist(sl,'Final posted. Waiting on confirmation.').then(function(ok){if(ok)DB.notify('confirm',sl.id)})},
   confirmscore:function(t){var sl=slOf(t),l=legOf(sl,t);if(l&&l.result&&l.result.by!==V()){l.result.confirmed=true;persist(sl,'Confirmed')}},
   disputescore:function(t){var sl=slOf(t),l=legOf(sl,t);if(l&&!gameOf(l)){l.result=null;persist(sl,'Final cleared. Post it again.')}},
   cancelslate:function(t){var sl=slOf(t);if(!sl||sl.picks.length)return;DB.deleteSlate(sl.id).then(function(){S.slates=S.slates.filter(function(s){return s.id!==sl.id});closeSheet();render()}).catch(fail)},
   paid:function(t){var v=V(),o=t.dataset.id,n=pairNet(v,o);if(!n)return;
     var p=n>0?{from:o,to:v,c:n}:{from:v,to:o,c:-n};p.id=uid('p_');p.at=Date.now();
-    DB.addPayment(p).then(function(){S.payments.push(p);render();toast('Marked paid')}).catch(fail)},
+    DB.addPayment(p).then(function(){S.payments.push(p);render();toast('Marked paid');DB.notify('paid',p.id)}).catch(fail)},
   undopay:function(t){var id=t.dataset.id;DB.delPayment(id).then(function(){S.payments=S.payments.filter(function(p){return p.id!==id});render()}).catch(fail)},
   copycode:function(){var c=S.me.code;try{navigator.clipboard.writeText(c).then(function(){toast('Code copied')},function(){toast('Your code: '+c)})}catch(e){toast('Your code: '+c)}},
   addfriend:function(){
@@ -805,7 +848,7 @@ document.addEventListener('input',function(e){
 });
 
 function boot(){
-  try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js')}catch(e){}
+  try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js')}catch(e){}
   if(DB.mode==='unconfigured'){render();return}
   render();loadData();
   DB.onAuth(function(ev){if(ev==='SIGNED_IN'&&!S.me&&S.ready)enter()});

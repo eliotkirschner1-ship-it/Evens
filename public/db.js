@@ -70,6 +70,16 @@
     DB.delPayment = function (id) { return sb.from('payments').delete().eq('id', id).then(fail); };
     DB.addFriend = function (code) { return sb.rpc('add_friend', { friend_code: code }).then(fail); };
     DB.removeFriend = function (id) { return Promise.all([sb.from('friendships').delete().eq('a', uidNow).eq('b', id), sb.from('friendships').delete().eq('a', id).eq('b', uidNow)]).then(function (r) { r.forEach(fail) }); };
+    DB.token = function () { return sb.auth.getSession().then(function (g) { return g.data && g.data.session ? g.data.session.access_token : null; }); };
+    DB.savePush = function (sub) { return sb.rpc('save_push_sub', { sub: sub }).then(fail); };
+    DB.removePush = function (ep) { return sb.rpc('remove_push_sub', { ep: ep }).then(fail); };
+    // fire and forget: tells the server to ping the other person. A failure here never affects the bet itself.
+    DB.notify = function (type, id) {
+      return DB.token().then(function (t) {
+        if (!t) return;
+        return fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type: type, id: id }) });
+      }).catch(function () {});
+    };
     DB.subscribe = function (cb) {
       var t = 0, fire = function () { clearTimeout(t); t = setTimeout(cb, 250); };
       var ch = sb.channel('evens'); ['slates', 'offers', 'payments', 'friendships'].forEach(function (tb) { ch.on('postgres_changes', { event: '*', schema: 'public', table: tb }, fire); });
@@ -78,6 +88,8 @@
   }
 
   if (DB.mode === 'mock') {
+    DB.savePush = DB.removePush = function () { return Promise.resolve(); };
+    DB.notify = function () { return Promise.resolve(); };
     var T = Date.now(), M = { user: null, profiles: {}, friends: [], slates: [], offers: [], payments: [] };
     var me = { id: 'u_me', name: 'Demo', code: 'DEM-0000' };
     M.profiles = { u_me: me, u_jake: { id: 'u_jake', name: 'Jake', code: 'JKE-8M2P' }, u_randy: { id: 'u_randy', name: 'RandyB', code: 'RDY-1111' }, u_tess: { id: 'u_tess', name: 'tess_k', code: 'TSS-2222' } };
