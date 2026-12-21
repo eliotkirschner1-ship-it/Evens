@@ -369,6 +369,14 @@ function slateRow(sl){
   var mineNeeds=needsMe(sl);
   return '<div class="nd'+(mineNeeds?' on':'')+'"><div><b>'+(sl.creator===v?'You sent '+esc(pname(opp)):esc(pname(opp))+' challenged you')+'</b><span>'+n+(n===1?' game':' games')+' · '+money(sl.stakeC)+' each · '+txt+'</span></div><button class="btn sm'+(mineNeeds?'':' ghost')+'" data-act="open" data-id="'+esc(sl.id)+'">'+cta+'</button></div>';
 }
+var DUR={NFL:3.5,NCAAF:3.75,NBA:2.75,NHL:2.75,MLB:3.25,UFC:5.5};
+/* the feed has no end time, so a finished game counts as over a typical game length after it started */
+function endedAt(x){
+  var l=x.l,g=gameOf(l);
+  if(l.live&&l.live.at&&(l.kind==='prop'||!g))return l.live.at;
+  var t=g?new Date(g.t).getTime():(l.t?new Date(l.t).getTime():0);
+  return (t||x.sl.created||0)+(DUR[(g&&g.lg)||l.sport]||3.5)*3600e3;
+}
 function posTab(){
   var m=mine(),v=V(),tot=totalNet(v),h='';
   h+='<div class="sum"><div><div class="lbl">Net position</div><div class="score '+(tot>0?'pos':tot<0?'neg':'')+'" style="font-size:46px">'+(tot===0?'Even':(tot>0?'+':'−')+money(tot))+'</div></div><button class="btn sm" data-act="newslate">New challenge</button></div>';
@@ -382,8 +390,13 @@ function posTab(){
   if(items.live.length)h+='<div class="eyebrow live">Live</div>'+items.live.map(function(x){return posLeg(x.sl,x.l)}).join('');
   if(items.up.length)h+='<div class="eyebrow">Upcoming</div>'+items.up.map(function(x){return posLeg(x.sl,x.l)}).join('');
   if(waiting.length)h+='<div class="eyebrow">Drafting</div>'+waiting.map(slateRow).join('');
-  if(items.final.length)h+='<div class="eyebrow">Final</div>'+items.final.slice(0,10).map(function(x){return posLeg(x.sl,x.l)}).join('');
+  /* a finished bet stays here for an hour after its game ends, then it lives in History (Balances tab) */
+  var nowT=Date.now(),recent=items.final.filter(function(x){return nowT<endedAt(x)+3600e3});
+  if(recent.length)h+='<div class="eyebrow">Final</div>'+recent.slice(0,10).map(function(x){return posLeg(x.sl,x.l)}).join('');
+  var shown=needs.length||items.live.length||items.up.length||waiting.length||recent.length;
   if(!m.length)h+='<div class="empty">No positions yet. Tap a game to challenge a friend, or take a bet from the board.</div>';
+  else if(!shown)h+='<div class="empty">No open bets. Finished ones are in History, under Balances.</div>';
+  else if(items.final.length>recent.length)h+='<p class="note" style="text-align:center;margin-top:14px">Older results are in History, under Balances.</p>';
   return h;
 }
 
