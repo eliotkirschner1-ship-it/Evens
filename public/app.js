@@ -316,10 +316,11 @@ function gamesTab(){
   h+='<div class="tabs" role="group" aria-label="Sport">'+SPORTS.map(function(x){var n=DATA.games.filter(function(g){return g.lg===x[0]&&gst(g)==='live'}).length;return '<button data-act="gsport" data-s="'+x[0]+'" aria-pressed="'+(sp===x[0])+'">'+x[1]+(n?'<i class="ld" aria-label="live games"></i>':'')+'</button>'}).join('')+'</div>';
   h+=feedBar();
   var list=DATA.games.filter(function(g){return g.lg===sp}),byT=function(a,b){return new Date(a.t)-new Date(b.t)};
-  var live=list.filter(function(g){return gst(g)==='live'}).sort(function(x,y){return imp(y)-imp(x)||byT(x,y)}),up=list.filter(function(g){return gst(g)==='up'}).sort(byDayImp),fin=list.filter(function(g){return gst(g)==='final'}).sort(function(a,b){return byT(b,a)});
+  var live=list.filter(function(g){return gst(g)==='live'}).sort(function(x,y){return imp(y)-imp(x)||byT(x,y)}),up=list.filter(function(g){return gst(g)==='up'}).sort(byDayImp),fin=list.filter(function(g){return gst(g)==='final'&&Date.now()<gameEnd(g)+3*3600e3}).sort(function(a,b){return byT(b,a)});
   if(sp==='MLB'&&!list.length)return h+'<div class="empty">No MLB games right now. Games show up here when the season starts. You can already post MLB player props on the board.</div>';
   if(sp==='UFC'&&!list.length)return h+'<div class="empty">No UFC fights scheduled in the next few weeks. They show up here when a card is announced. UFC is view-only for now.</div>';
   if(!list.length)return h+'<div class="empty">'+(DATA.ok?'No games in this window.':'')+'</div>';
+  if(!live.length&&!up.length&&!fin.length)return h+'<div class="empty">No games right now. Check back closer to the next slate.</div>';
   if(live.length)h+='<div class="eyebrow live">Live now</div>'+live.map(gameRow).join('');
   var lastDay='';
   up.forEach(function(g){var dk=g.ap?'ap'+dayKey(g.t):dayKey(g.t);if(dk!==lastDay){lastDay=dk;h+='<div class="eyebrow">'+esc(dayLabel(g.t))+'</div>'}h+=gameRow(g)});
@@ -371,6 +372,7 @@ function slateRow(sl){
 }
 var DUR={NFL:3.5,NCAAF:3.75,NBA:2.75,NHL:2.75,MLB:3.25,UFC:5.5};
 /* the feed has no end time, so a finished game counts as over a typical game length after it started */
+function gameEnd(g){return new Date(g.t).getTime()+(DUR[g.lg]||3.5)*3600e3}
 function endedAt(x){
   var l=x.l,g=gameOf(l);
   if(l.live&&l.live.at&&(l.kind==='prop'||!g))return l.live.at;
