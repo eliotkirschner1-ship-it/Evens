@@ -427,6 +427,35 @@ function boardTab(){
   h+=open.map(function(o){return offerRow(o,false)}).join('');
   return h;
 }
+function histRow(x){return '<button class="px '+(x.o==='won'?'good':x.o==='lost'?'bad':'')+'" data-act="open" data-id="'+esc(x.sl.id)+'"><span class="px-b"></span><div class="px-c"><div class="px-1"><b>'+esc(x.title)+'</b><span class="'+(x.o==='won'?'gn':x.o==='lost'?'ls':'')+'">'+(x.o==='push'?'Push':(x.o==='won'?'+':'−')+money(x.amt))+'</span></div><div class="px-2">You had <em>'+esc(x.pick)+'</em> vs '+esc(pname(x.opp))+'</div><div class="px-3"><span>'+esc(x.score)+'</span><span>'+esc(fmtDate(x.when))+'</span></div></div></button>'}
+/* head to head: every settled bet between you and one friend */
+function h2hMap(){
+  var m={};
+  histItems().forEach(function(x){
+    var r=m[x.opp]||(m[x.opp]={w:0,l:0,p:0,won:0,lost:0,items:[]});
+    r.items.push(x);
+    if(x.o==='won'){r.w++;r.won+=x.amt}else if(x.o==='lost'){r.l++;r.lost+=x.amt}else r.p++;
+  });
+  return m;
+}
+function recTxt(r){return r.w+'–'+r.l+(r.p?'–'+r.p:'')}
+function netTxt(n){return n===0?'even':(n>0?'+':'−')+money(n)}
+function openWith(id){var v=V(),n=0;mine().forEach(function(sl){if(otherP(sl,v)!==id)return;sl.legs.forEach(function(l){if(!grade(sl,l))n++})});return n}
+function friendSheet(id){
+  var f=person(id)||{name:'Friend'},r=h2hMap()[id]||{w:0,l:0,p:0,won:0,lost:0,items:[]},net=r.won-r.lost;
+  var h='<div class="sh-head"><div><span class="chip">Head to head</span><h2>You vs '+esc(f.name)+'</h2></div><button class="x" data-act="close" aria-label="Close">×</button></div>';
+  h+='<div class="hs"><div><span>Record</span><b>'+recTxt(r)+'</b></div><div><span>Won</span><b class="gn">'+money(r.won)+'</b></div><div><span>Lost</span><b class="ls">'+money(r.lost)+'</b></div><div><span>Net</span><b class="'+(net>0?'gn':net<0?'ls':'')+'">'+netTxt(net)+'</b></div></div>';
+  var s=0,t=null;for(var i=0;i<r.items.length;i++){var o=r.items[i].o;if(o==='push')continue;if(t===null)t=o;if(o===t)s++;else break}
+  var open=openWith(id),bits=[];
+  if(s>=2)bits.push((t==='won'?'You have won ':'You have lost ')+'the last '+s);
+  if(open)bits.push(open+(open===1?' bet':' bets')+' still open');
+  if(bits.length)h+='<p class="note" style="margin:10px 2px 0;text-align:center">'+bits.join(' · ')+'</p>';
+  if(!r.items.length)return h+'<div class="empty">No settled bets with '+esc(f.name)+' yet. Finished games show up here.</div>';
+  h+='<div class="eyebrow">Settled bets</div>';
+  r.items.slice(0,25).forEach(function(x){h+=histRow(x)});
+  if(r.items.length>25)h+='<p class="note" style="text-align:center">Showing the latest 25.</p>';
+  return h;
+}
 /* history of settled bets */
 function histItems(){
   var v=V(),out=[];
@@ -448,9 +477,7 @@ function histBlock(){
   h+='<div class="chips2" role="group" aria-label="Filter history">'+[['all','All'],['won','Won'],['lost','Lost']].map(function(x){return '<button data-act="hfilter" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
   var list=all.filter(function(x){return f==='all'||x.o===f||(f==='lost'&&false)}),n=S.hn||15;
   if(!list.length)h+='<div class="empty">Nothing here yet.</div>';
-  list.slice(0,n).forEach(function(x){
-    h+='<button class="px '+(x.o==='won'?'good':x.o==='lost'?'bad':'')+'" data-act="open" data-id="'+esc(x.sl.id)+'"><span class="px-b"></span><div class="px-c"><div class="px-1"><b>'+esc(x.title)+'</b><span class="'+(x.o==='won'?'gn':x.o==='lost'?'ls':'')+'">'+(x.o==='push'?'Push':(x.o==='won'?'+':'−')+money(x.amt))+'</span></div><div class="px-2">You had <em>'+esc(x.pick)+'</em> vs '+esc(pname(x.opp))+'</div><div class="px-3"><span>'+esc(x.score)+'</span><span>'+esc(fmtDate(x.when))+'</span></div></div></button>';
-  });
+  list.slice(0,n).forEach(function(x){h+=histRow(x)});
   if(list.length>n)h+='<button class="btn ghost block" data-act="histmore" style="margin-top:12px">Show more</button>';
   return h;
 }
@@ -505,7 +532,8 @@ function youTab(){
   h+='<div class="eyebrow">Add a friend</div><div class="card"><label for="fc" style="margin-top:0">Their friend code</label><input id="fc" type="text" class="mono" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ABC-1234"><p id="fr-err" class="err" role="alert"></p><button class="btn block" data-act="addfriend" style="margin-top:6px">Add friend</button></div>';
   h+='<div class="eyebrow">Friends ('+S.friends.length+')</div>';
   if(!S.friends.length)h+='<div class="empty">No friends yet. Add one with their code.</div>';
-  S.friends.forEach(function(id){var f=person(id);if(!f)return;h+='<div class="row">'+av(f.id)+'<div class="grow"><div class="nm">'+esc(f.name)+'</div><div class="note mono">'+esc(f.code)+'</div></div><button class="btn sm ghost" data-act="rmfriend" data-id="'+esc(f.id)+'" aria-label="Remove '+esc(f.name)+'">Remove</button></div>'});
+  var hm=h2hMap();
+  S.friends.forEach(function(id){var f=person(id);if(!f)return;var r=hm[id],sub=r?recTxt(r)+' · '+netTxt(r.won-r.lost):'No settled bets yet';h+='<div class="row"><button class="rm" data-act="friend" data-id="'+esc(f.id)+'" aria-label="Head to head with '+esc(f.name)+'">'+av(f.id)+'<div class="grow"><div class="nm">'+esc(f.name)+'</div><div class="note">'+esc(sub)+'</div></div></button><button class="btn sm ghost" data-act="rmfriend" data-id="'+esc(f.id)+'" aria-label="Remove '+esc(f.name)+'">Remove</button></div>'});
   h+='<div class="eyebrow">Install the app</div><div class="card"><p class="note" style="margin:0"><b style="color:var(--ink)">iPhone:</b> open this site in Safari, tap the Share button, then <b style="color:var(--ink)">Add to Home Screen</b>.<br><b style="color:var(--ink)">Android:</b> in Chrome, tap the menu (⋮), then <b style="color:var(--ink)">Install app</b> or <b style="color:var(--ink)">Add to Home screen</b>.</p></div>';
   h+=pushCard();
   h+='<div class="eyebrow">Membership</div><div class="card"><div class="price" style="margin:0"><b>$5</b><span class="note">per year</span></div><p class="note" style="margin:8px 0 0">Flat fee. Evens takes no share of any bet and never touches the money you owe each other. Billing is not turned on yet, so the app is free for now.</p></div>';
@@ -531,7 +559,7 @@ function render(){
   app.setAttribute('data-tab',S.tab);
   if(tabNow===S.tab)$('main').scrollTop=top;
   var sc2=app.querySelector('.sports');if(sc2)sc2.scrollLeft=sl;
-  if(sheet&&(sheet.type==='slate'||sheet.type==='game'))renderSheet();
+  if(sheet&&(sheet.type==='slate'||sheet.type==='game'||sheet.type==='friend'))renderSheet();
 }
 /* ---------- sheets ---------- */
 function openSheet(s){sheet=s;renderSheet();var c=$('sheet').querySelector('.x');if(c)c.focus()}
@@ -542,6 +570,7 @@ function renderSheet(){
   var inner='',lab='';
   if(sheet.type==='slate'){var sl=S.slates.find(function(x){return x.id===sheet.id});if(!sl){closeSheet();return}inner=slateSheet(sl);lab='Challenge details'}
   else if(sheet.type==='game'){var g=DATA.by[sheet.k];if(!g){closeSheet();return}inner=gameSheet(g);lab='Game details'}
+  else if(sheet.type==='friend'){inner=friendSheet(sheet.id);lab='Head to head'}
   else if(sheet.type==='props'){inner=propsSheet();lab='Player props'}
   else{inner=builderSheet();lab=B&&B.mode==='post'?'Post a bet':'New challenge'}
   var prev=el.querySelector('.sheet'),top=prev?prev.scrollTop:0;
@@ -744,6 +773,7 @@ var A={
   pushtest:function(){PUSH.note='Sending…';render();DB.notify('test').then(function(r){r=r||{};
     PUSH.note=r.error?'The server said: '+r.error:!r.devices?'The server has no device saved for you. Turn notifications off and on again.':r.failed?'The phone service refused it: '+(r.detail||'unknown reason'):'Sent. It should arrive in a few seconds. If you are looking at the app, lock your phone or go to the Home Screen and wait.';
     render()})},
+  friend:function(t){openSheet({type:'friend',id:t.dataset.id})},
   hfilter:function(t){S.hf=t.dataset.f;S.hn=15;render()},
   histmore:function(){S.hn=(S.hn||15)+15;render()},
   refresh:function(){toast('Checking for new scores');loadData()},
