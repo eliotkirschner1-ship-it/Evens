@@ -12,8 +12,9 @@
     var uidNow = null;
     DB.session = function () { return sb.auth.getSession().then(function (r) { var u = r.data && r.data.session && r.data.session.user; uidNow = u ? u.id : null; return u ? { id: u.id, email: u.email } : null; }); };
     DB.onAuth = function (cb) { sb.auth.onAuthStateChange(function (ev, s) { uidNow = s && s.user ? s.user.id : null; cb(ev, s); }); };
-    DB.signUp = function (email, pw, name) {
-      return sb.auth.signUp({ email: email, password: pw, options: { data: { name: name } } }).then(function (r) {
+    DB.signUp = function (email, pw, name, invite) {
+      var back = location.origin + (invite ? '/?invite=' + invite : '/');
+      return sb.auth.signUp({ email: email, password: pw, options: { data: { name: name }, emailRedirectTo: back } }).then(function (r) {
         if (r.error) throw new Error(r.error.message);
         return { needsConfirm: !r.data.session };
       });

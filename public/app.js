@@ -119,7 +119,7 @@ function apply(d){
 }
 function reload(){return DB.loadAll().then(function(d){apply(d);render()}).catch(function(e){toast('Could not refresh: '+e.message)})}
 function enter(){
-  return DB.loadAll().then(function(d){apply(d);S.ready=true;S.msg='';var q=/[?&]tab=(games|pos|board|bal|me)\b/.exec(location.search);if(q&&!S.tabSet){S.tab=q[1];S.tabSet=1}render();pushCheck();if(unsub)unsub();unsub=DB.subscribe(reload)}).catch(function(e){S.ready=true;S.msg='Could not load your data: '+e.message;render()});
+  return DB.loadAll().then(function(d){apply(d);S.ready=true;S.msg='';var q=/[?&]tab=(games|pos|board|bal|me)\b/.exec(location.search);if(q&&!S.tabSet){S.tab=q[1];S.tabSet=1}render();pushCheck();useInvite();if(unsub)unsub();unsub=DB.subscribe(reload)}).catch(function(e){S.ready=true;S.msg='Could not load your data: '+e.message;render()});
 }
 /* write a changed slate; on conflict (friend edited at the same moment) reload and ask to retry */
 function persist(sl,note){
@@ -243,9 +243,27 @@ var ICON={
 };
 
 /* ---------- screens ---------- */
+/* invite links: /?invite=ABC-1234 connects a new account to the person who sent it */
+var INV_RE=/^[A-Z0-9]{3}-[A-Z0-9]{4}$/;
+function invStore(c){try{if(c)localStorage.setItem('evens_invite',c);else localStorage.removeItem('evens_invite')}catch(e){}}
+function invCapture(){
+  var m=/[?&]invite=([A-Za-z0-9-]{8})(?:&|$)/.exec(location.search),c='';
+  if(m&&INV_RE.test(m[1].toUpperCase())){
+    c=m[1].toUpperCase();invStore(c);
+    try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])invite=[^&]*&?/,'$1').replace(/[?&]$/,'')+location.hash)}catch(e){}
+  }else{try{c=localStorage.getItem('evens_invite')||''}catch(e){}}
+  if(INV_RE.test(c)){S.invite=c;S.auth='up'}else S.invite='';
+}
+function useInvite(){
+  var c=S.invite;if(!c||!S.me)return;
+  S.invite='';
+  if(c===S.me.code){invStore('');return}
+  DB.addFriend(c).then(function(p){invStore('');return reload().then(function(){toast((p&&p.name?p.name:'Your friend')+' is now your friend')})})
+   .catch(function(e){if(/No one has that code|own code/.test(String(e&&e.message||'')))invStore('');else S.invite=c});
+}
 function authScreen(){
   var up=S.auth==='up';
-  return '<div class="ob auth" data-mode="'+(up?'up':'in')+'"><div class="mark">Even<i>s</i></div><h1>Bet your friends. Keep score.</h1>'+
+  return '<div class="ob auth" data-mode="'+(up?'up':'in')+'"><div class="mark">Even<i>s</i></div><h1>Bet your friends. Keep score.</h1>'+(S.invite?'<div class="inv"><b>You were invited.</b> Create your account and you will be connected with your friend automatically.</div>':'')+
   '<p class="note" style="max-width:38ch">Live scores and lines for football, basketball, hockey and more. Draft sides with a friend, set any line, or post a bet to the board. Evens tracks who owes whom. You pay each other directly. The app never holds money.</p>'+
   '<div class="seg" role="group" aria-label="Sign in or create account"><button type="button" data-act="authmode" data-m="in" aria-pressed="'+(!up)+'">Sign in</button><button type="button" data-act="authmode" data-m="up" aria-pressed="'+up+'">Create account</button></div>'+
   (up?'<label for="au-name">Your name</label><input id="au-name" type="text" maxlength="24" autocomplete="nickname" placeholder="First name">':'')+
@@ -528,7 +546,8 @@ function pushCard(){
   return '<div class="eyebrow">Notifications</div><div class="card"><p class="note" style="margin:0'+(b?' 0 12px':'')+'">'+t+'</p>'+b+'</div>';
 }
 function youTab(){
-  var h='<div class="eyebrow" style="margin-top:14px">Your friend code</div><div class="card"><div class="code">'+esc(S.me.code)+'</div><button class="btn sm" data-act="copycode">Copy code</button><p class="note" style="margin:10px 0 0">Friends enter this code to connect with you. Sharing a code never shares money.</p></div>';
+  var h='<div class="eyebrow" style="margin-top:14px">Invite a friend</div><div class="card"><p class="note" style="margin:0 0 12px">Send your link. When they create an account, you are connected with them automatically.</p><button class="btn block" data-act="invite">Invite a friend</button></div>';
+  h+='<div class="eyebrow">Your friend code</div><div class="card"><div class="code">'+esc(S.me.code)+'</div><button class="btn sm" data-act="copycode">Copy code</button><p class="note" style="margin:10px 0 0">Friends enter this code to connect with you. Sharing a code never shares money.</p></div>';
   h+='<div class="eyebrow">Add a friend</div><div class="card"><label for="fc" style="margin-top:0">Their friend code</label><input id="fc" type="text" class="mono" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ABC-1234"><p id="fr-err" class="err" role="alert"></p><button class="btn block" data-act="addfriend" style="margin-top:6px">Add friend</button></div>';
   h+='<div class="eyebrow">Friends ('+S.friends.length+')</div>';
   if(!S.friends.length)h+='<div class="empty">No friends yet. Add one with their code.</div>';
@@ -735,7 +754,7 @@ var A={
     if(f.pw.length<8)return authErr('Use at least 8 characters for the password.');
     if(!$('au-age').checked)return authErr('Confirm the age line to continue.');
     authBusy();
-    DB.signUp(f.email,f.pw,f.name).then(function(r){
+    DB.signUp(f.email,f.pw,f.name,S.invite).then(function(r){
       S.busy=false;
       if(r.needsConfirm){S.auth='in';S.msg='Check your email to confirm your account, then sign in.';render();return}
       enter();
@@ -774,6 +793,11 @@ var A={
     PUSH.note=r.error?'The server said: '+r.error:!r.devices?'The server has no device saved for you. Turn notifications off and on again.':r.failed?'The phone service refused it: '+(r.detail||'unknown reason'):'Sent. It should arrive in a few seconds. If you are looking at the app, lock your phone or go to the Home Screen and wait.';
     render()})},
   friend:function(t){openSheet({type:'friend',id:t.dataset.id})},
+  invite:function(){
+    var url=location.origin+'/?invite='+S.me.code,txt='Join me on Evens! Bet against each other on games and keep score.';
+    if(navigator.share){navigator.share({title:'Evens',text:txt,url:url}).catch(function(){});return}
+    try{navigator.clipboard.writeText(txt+' '+url).then(function(){toast('Invite link copied')},function(){toast(url)})}catch(e){toast(url)}
+  },
   hfilter:function(t){S.hf=t.dataset.f;S.hn=15;render()},
   histmore:function(){S.hn=(S.hn||15)+15;render()},
   refresh:function(){toast('Checking for new scores');loadData()},
@@ -895,6 +919,7 @@ document.addEventListener('input',function(e){
 });
 
 function boot(){
+  invCapture();
   try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js')}catch(e){}
   if(DB.mode==='unconfigured'){render();return}
   render();loadData();
